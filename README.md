@@ -1,14 +1,14 @@
 # Repository Robotika
 
-Repository ini berisi dokumentasi pengerjaan mata kuliah Robotika.
+Repository ini berisi dokumentasi tugas mata kuliah Robotika.
 
 ## Daftar Tugas
-- [UTS Robotika](UTS_ROBOTIKA/)
-- [UAS Robotika](UAS/)
+- [01 - UTS](01-UTS/)
+- [02 - UAS](02-UAS/)
 
-## UAS
-Proyek UAS yang dipilih adalah **AI untuk Kendali**, dengan topik pengendalian robot mobil menggunakan pengenalan gestur tangan, MediaPipe, Python, dan ESP32.
+## Proyek UAS
+Kategori yang dipilih: **AI untuk Kendali**.
 
-- [Buka dokumentasi UAS](UAS/README.md)
-- [Buka draft paper/laporan individu](UAS/07-Reinforcement-Learning-Robot-Gestur/PROJECT_REPORT_UAS.md)
-- [Buka source code dan firmware](UAS/07-Reinforcement-Learning-Robot-Gestur/)
+Topik: Implementasi Kendali Gerak Robot Mobil Berbasis Pengenalan Gestur Tangan Menggunakan MediaPipe dan ESP32.
+
+Lihat [dokumentasi UAS](02-UAS/README.md).
