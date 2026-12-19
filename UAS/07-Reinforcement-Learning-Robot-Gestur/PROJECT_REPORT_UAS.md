@@ -1,210 +1,534 @@
-# Implementasi Q-Learning untuk Penghindaran Rintangan dan Kendali Gestur pada Robot Bergerak
+# PROJECT REPORT UAS --- ROBOTIKA
 
-## Identitas Penulis
+## Implementasi Kendali Gerak Robot Mobil Berbasis Pengenalan Gestur Tangan Menggunakan MediaPipe dan ESP32
 
-| Keterangan | Informasi |
-|---|---|
-| Nama | Valan Akbar Saputra |
-| NPM | 24081010042 |
-| Kelas | Robotika A081 |
-| Mata Kuliah | Robotika |
-| Dosen Pengampu | Prof. Basuki Rahmat |
-| Kategori UAS | AI untuk Kendali |
+  Keterangan       Identitas
+  ---------------- ---------------------------------------
+  Nama             Valan Akbar Saputra
+  NPM              24081010042
+  Program Studi    Informatika, UPN "Veteran" Jawa Timur
+  Mata Kuliah      Robotika
+  Kelas            Robotika A081
+  Dosen Pengampu   Prof. Basuki Rahmat
+  Jenis Laporan    Individu
+
+------------------------------------------------------------------------
 
 ## Abstrak
 
-Proyek ini mengembangkan sistem kendali robot bergerak dengan memanfaatkan pendekatan kecerdasan buatan. Bagian kendali otomatis menggunakan algoritma *Q-learning* yang dilatih pada lingkungan simulasi untuk menentukan tindakan robot ketika menghadapi rintangan. Lingkungan simulasi menggunakan tiga informasi jarak, yaitu sisi kiri, depan, dan kanan. Kombinasi pembacaan tersebut disederhanakan menjadi 27 kondisi (*state*) dan agen memilih satu dari empat tindakan. Pelatihan dilakukan selama 5.000 episode. Pada evaluasi terhadap 300 arena acak, kebijakan hasil pembelajaran memperoleh tingkat keberhasilan 91% tanpa tabrakan, sedangkan gerakan acak memperoleh 0%. Selain itu, proyek menyediakan kendali manual menggunakan gestur tangan. Kamera laptop digunakan untuk menangkap tangan, MediaPipe Hand Landmarker mendeteksi titik-titik tangan, dan program Python mengubah jumlah jari menjadi instruksi yang dikirimkan ke ESP32 melalui komunikasi serial. Pengujian kendali gestur telah dilakukan pada laptop dan pengiriman perintah ke ESP32. Hasil tersebut menunjukkan bahwa simulasi pembelajaran dan antarmuka kendali gestur dapat digunakan sebagai dua pendekatan kendali dalam satu proyek robot bergerak.
+Perkembangan kecerdasan buatan memungkinkan interaksi manusia dan robot
+dilakukan melalui cara yang lebih alami, salah satunya menggunakan
+gestur tangan. Proyek ini membahas implementasi sistem kendali gerak
+robot mobil berbasis pengenalan gestur tangan dengan MediaPipe dan
+mikrokontroler ESP32. Kamera pada laptop digunakan untuk menangkap citra
+tangan, kemudian MediaPipe Hand Landmarker mendeteksi titik-titik
+landmark tangan. Program Python menghitung jumlah jari yang terangkat
+berdasarkan posisi relatif landmark, lalu menerjemahkannya menjadi
+perintah gerak. Perintah dikirimkan melalui komunikasi serial USB pada
+baud rate 115200 ke ESP32. Mikrokontroler meneruskan perintah tersebut
+ke rangkaian penggerak dua motor DC. Lima jenis gestur digunakan untuk
+menghasilkan perintah maju, berhenti, mundur, belok kiri, dan belok
+kanan. Berdasarkan pemeriksaan kode dan dokumentasi demonstrasi, sistem
+menampilkan hasil deteksi tangan, jumlah jari, serta label perintah pada
+layar. Dokumentasi video memperlihatkan proses program berjalan dan
+salah satu contoh pengenalan tiga jari yang menghasilkan perintah
+mundur. Pengujian ini menunjukkan bahwa pengenalan landmark tangan dapat
+dimanfaatkan sebagai antarmuka kendali robot. Namun, pengujian belum
+menghasilkan data kuantitatif mengenai akurasi, waktu respons, maupun
+keberhasilan gerak pada sejumlah percobaan tertentu. Oleh karena itu,
+pengukuran tersebut menjadi bagian yang disarankan untuk pengembangan
+berikutnya.
 
-**Kata kunci:** robot bergerak, Reinforcement Learning, Q-learning, kendali gestur, MediaPipe, ESP32.
+**Kata kunci:** kecerdasan buatan, MediaPipe, hand gesture recognition,
+ESP32, robot mobil, kendali robot.
 
 ## 1. Pendahuluan
 
-Robot bergerak perlu mengambil keputusan ketika kondisi lingkungan berubah, khususnya saat terdapat objek yang menghalangi jalur pergerakan. Sistem kendali yang hanya mengandalkan perintah tetap memiliki keterbatasan karena keputusan gerak tidak selalu menyesuaikan kondisi di sekitar robot.
+Robot bergerak umumnya dikendalikan melalui perangkat masukan seperti
+tombol, joystick, atau aplikasi. Cara tersebut dapat berfungsi dengan
+baik, tetapi membutuhkan perangkat kendali khusus atau interaksi
+langsung dengan antarmuka. Pengenalan gestur tangan menawarkan
+alternatif interaksi yang lebih alami karena pengguna dapat memberikan
+perintah melalui gerakan tangan yang ditangkap kamera.
 
-Salah satu pendekatan yang dapat digunakan adalah *Reinforcement Learning* (RL). Pada metode ini, agen mempelajari tindakan melalui interaksi dengan lingkungan dan menerima nilai *reward* atau penalti berdasarkan hasil tindakannya. Dalam proyek ini, Q-learning dipilih karena memiliki konsep yang relatif sederhana dan menghasilkan tabel nilai yang dapat disimpan dalam ukuran kecil.
+Salah satu teknologi yang dapat digunakan untuk mengenali posisi tangan
+adalah MediaPipe Hand Landmarker. Teknologi ini menghasilkan landmark
+tangan yang dapat digunakan untuk mengetahui posisi bagian-bagian
+tangan. Pada proyek ini, hasil deteksi landmark dimanfaatkan oleh
+program Python untuk memperkirakan jumlah jari yang sedang terbuka.
+Jumlah jari tersebut kemudian dipetakan menjadi perintah gerak robot.
 
-Selain kendali otomatis, proyek juga menyediakan kendali manual melalui gestur tangan. Pengguna dapat memberikan perintah gerak tanpa menyentuh keyboard. Sistem ini memanfaatkan kamera laptop dan MediaPipe untuk mengenali posisi jari, kemudian meneruskan perintah ke mikrokontroler ESP32.
+Sistem dibangun dengan membagi proses menjadi dua bagian. Laptop
+menjalankan pemrosesan citra dan pengenalan gestur menggunakan Python,
+sedangkan ESP32 bertugas menerima karakter perintah melalui komunikasi
+serial dan mengendalikan motor robot. Pembagian ini memungkinkan proses
+pengenalan gestur dilakukan pada komputer, sementara mikrokontroler
+menjalankan fungsi kendali perangkat keras.
 
-Dengan demikian, fokus pekerjaan adalah penerapan AI untuk kendali robot, baik melalui kebijakan otomatis yang dipelajari pada simulasi maupun melalui antarmuka gestur tangan.
+Berdasarkan latar belakang tersebut, proyek ini berfokus pada penerapan
+pengenalan gestur tangan sebagai metode kendali robot mobil. Pembahasan
+diarahkan pada alur deteksi tangan, pemetaan gestur, komunikasi serial,
+implementasi pada ESP32, serta hasil demonstrasi sistem.
 
 ## 2. Tujuan
 
-Tujuan pengembangan proyek ini adalah:
+Tujuan pelaksanaan proyek ini adalah:
 
-1. Membuat lingkungan simulasi robot bergerak yang memiliki rintangan.
-2. Menerapkan Q-learning untuk mempelajari keputusan gerak dalam menghindari rintangan.
-3. Mengevaluasi kebijakan yang dipelajari dan membandingkannya dengan gerakan acak.
-4. Menghubungkan hasil kebijakan dengan platform ESP32 melalui firmware.
-5. Membuat kendali manual menggunakan pengenalan gestur tangan dan komunikasi serial.
+1.  Menerapkan MediaPipe Hand Landmarker untuk mendeteksi landmark
+    tangan melalui kamera.
+2.  Mengembangkan logika penghitungan jumlah jari yang terangkat
+    berdasarkan posisi landmark.
+3.  Memetakan gestur tangan menjadi lima perintah gerak robot.
+4.  Mengintegrasikan program Python dengan ESP32 melalui komunikasi
+    serial USB.
+5.  Mengimplementasikan perintah gerak pada robot mobil dan
+    mendokumentasikan demonstrasinya.
 
-## 3. Dasar Teori
+## 3. Landasan Teori
 
-### 3.1 Reinforcement Learning
+### 3.1 Artificial Intelligence dan Computer Vision
 
-Reinforcement Learning merupakan pendekatan pembelajaran mesin ketika agen mempelajari tindakan berdasarkan interaksi dengan lingkungan. Pada setiap langkah, agen menerima informasi kondisi, memilih aksi, lalu memperoleh *reward* sesuai hasil tindakan tersebut.
+Artificial Intelligence (AI) merupakan bidang yang mengembangkan sistem
+agar dapat melakukan tugas yang membutuhkan kemampuan tertentu, seperti
+mengenali pola dan mengambil keputusan berdasarkan masukan. Computer
+vision merupakan salah satu bidang yang memungkinkan komputer memproses
+dan memahami informasi visual dari gambar atau video.
 
-Komponen utama RL meliputi:
+Dalam proyek ini, pemrosesan visual digunakan untuk memperoleh informasi
+posisi tangan dari citra kamera. Hasil deteksi tersebut menjadi masukan
+bagi logika kendali robot.
 
-- **Agent:** pihak yang menentukan tindakan, dalam proyek ini berupa program pengendali robot.
-- **Environment:** lingkungan simulasi yang berisi area gerak dan rintangan.
-- **State:** representasi kondisi lingkungan berdasarkan pembacaan sensor jarak.
-- **Action:** pilihan gerakan yang dapat dilakukan robot.
-- **Reward:** nilai umpan balik untuk mendorong tindakan yang diinginkan dan mengurangi tindakan yang berisiko.
+### 3.2 MediaPipe Hand Landmarker
 
-### 3.2 Q-Learning
+MediaPipe Hand Landmarker merupakan solusi visi komputer yang mendeteksi
+titik-titik penting pada tangan. Dokumentasi Google menjelaskan bahwa
+keluaran Hand Landmarker mencakup landmark tangan pada koordinat citra
+dan koordinat dunia, serta informasi handedness. Setiap tangan
+direpresentasikan oleh 21 landmark.
 
-Q-learning adalah algoritma RL berbasis nilai yang menyimpan perkiraan kualitas suatu aksi pada kondisi tertentu dalam tabel Q. Pembaruan nilai dilakukan berdasarkan reward saat ini dan perkiraan nilai terbaik dari kondisi berikutnya.
+Pada implementasi ini, program menggunakan landmark dengan indeks 0
+sebagai pergelangan tangan. Ujung dan sendi jari digunakan untuk
+menentukan apakah jari dianggap terbuka. Untuk empat jari selain ibu
+jari, program membandingkan jarak ujung jari terhadap pergelangan tangan
+dengan jarak sendi tengah terhadap pergelangan tangan. Ibu jari
+diperiksa menggunakan perbandingan jarak terhadap landmark lain.
 
-Rumus pembaruan Q-learning:
+Dengan demikian, MediaPipe berperan dalam mendeteksi landmark, sedangkan
+penentuan jumlah jari dan pemetaan perintah dilakukan melalui logika
+program Python. Proyek ini tidak melatih model klasifikasi gestur dari
+dataset sendiri.
 
-\[
-Q(s,a) \leftarrow Q(s,a) + \alpha [r + \gamma \max_{a'} Q(s',a') - Q(s,a)]
-\]
+### 3.3 OpenCV
 
-Keterangan:
-- \(s\): kondisi saat ini.
-- \(a\): tindakan yang dipilih.
-- \(r\): reward yang diterima.
-- \(s'\): kondisi setelah tindakan.
-- \(\alpha\): laju pembelajaran.
-- \(\gamma\): faktor diskonto.
+OpenCV digunakan untuk mengambil gambar dari kamera, membalik tampilan
+kamera secara horizontal, mengubah format warna citra sebelum diproses
+MediaPipe, menggambar koneksi landmark, serta menampilkan informasi
+jumlah jari dan perintah pada jendela aplikasi.
 
-### 3.3 Pengenalan Gestur dengan MediaPipe
+### 3.4 ESP32 dan Kendali Motor
 
-MediaPipe Hand Landmarker digunakan untuk mendeteksi landmark tangan dari citra kamera. Model menghasilkan 21 titik landmark pada tangan. Program kemudian menggunakan posisi titik-titik tersebut untuk memperkirakan jumlah jari yang terbuka. Dengan demikian, pemetaan gestur ke perintah dilakukan oleh logika program Python, bukan melalui pelatihan model klasifikasi gestur khusus.
+ESP32 merupakan mikrokontroler yang digunakan untuk menerima perintah
+serial dan mengatur keluaran digital untuk penggerak motor. Program
+firmware mengatur pin arah motor kiri dan kanan serta menggunakan PWM
+untuk pengaturan sinyal enable motor. Pada program yang digunakan,
+frekuensi PWM ditetapkan sebesar 30.000 Hz dengan resolusi 8-bit dan
+nilai duty cycle 215.
 
-### 3.4 ESP32 dan Komunikasi Serial
+Dokumentasi Arduino-ESP32 menjelaskan bahwa periferal LEDC dapat
+digunakan untuk menghasilkan sinyal PWM. Dalam proyek ini, PWM digunakan
+pada pin enable penggerak motor, sedangkan pin arah digunakan untuk
+menentukan arah putaran motor.
 
-ESP32 bertugas menerima karakter perintah dari komputer melalui komunikasi serial USB. Firmware menerjemahkan karakter tersebut menjadi kendali motor melalui rangkaian driver motor. Komunikasi yang digunakan pada pengujian adalah 115200 baud.
+### 3.5 Komunikasi Serial
+
+Komunikasi serial digunakan sebagai penghubung antara laptop dan ESP32
+melalui kabel USB. Program Python mengirimkan satu karakter untuk
+mewakili perintah gerak. Firmware ESP32 membaca karakter tersebut dan
+menjalankan fungsi motor yang sesuai. Baud rate yang digunakan adalah
+115200.
 
 ## 4. Metodologi
 
-### 4.1 Rancangan Sistem
+### 4.1 Alat dan Perangkat Lunak
 
-Sistem dibagi menjadi dua jalur kendali:
+Perangkat yang teridentifikasi dari source code dan dokumentasi proyek
+adalah sebagai berikut.
 
-1. **Mode otomatis:** sensor jarak pada lingkungan simulasi memberikan informasi kondisi kepada agen Q-learning. Agen memilih aksi berdasarkan tabel Q. Kebijakan yang dihasilkan diekspor agar dapat digunakan oleh firmware ESP32.
-2. **Mode gestur:** kamera laptop menangkap tangan. MediaPipe mendeteksi landmark, program Python menentukan gestur, lalu mengirimkan karakter perintah melalui serial USB ke ESP32.
+  -----------------------------------------------------------------------
+  Komponen                            Fungsi
+  ----------------------------------- -----------------------------------
+  Robot mobil dengan dua motor DC     Platform gerak robot
 
-Kedua jalur tersebut merupakan bagian dari proyek yang sama, tetapi memiliki fungsi berbeda. Q-learning digunakan untuk pembelajaran keputusan penghindaran rintangan, sedangkan MediaPipe digunakan sebagai antarmuka kendali manual.
+  ESP32                               Pengendali motor dan penerima
+                                      perintah
 
-### 4.2 Lingkungan Simulasi
+  Driver motor                        Penghubung keluaran ESP32 dengan
+                                      motor
 
-Simulasi menggunakan arena berukuran 3 × 3 meter dengan rintangan berbentuk lingkaran yang ditempatkan secara acak. Tiga sensor jarak virtual diarahkan ke sisi kiri, depan, dan kanan. Jangkauan sensor mencapai 150 cm dan pembacaannya diberi derau Gaussian dengan simpangan baku 2 cm.
+  Laptop dan kamera                   Mengambil citra tangan dan
+                                      menjalankan pemrosesan AI
 
-Jarak sensor dikelompokkan menjadi tiga kategori:
+  Kabel USB                           Komunikasi serial laptop dengan
+                                      ESP32
 
-| Kategori | Jarak |
-|---|---|
-| DEKAT | kurang dari 30 cm |
-| SEDANG | 30–60 cm |
-| JAUH | lebih dari 60 cm |
+  Python                              Menjalankan program pengenalan
+                                      gestur
 
-Karena terdapat tiga sensor dan setiap sensor mempunyai tiga kategori, jumlah kombinasi kondisi adalah \(3^3 = 27\) state.
+  MediaPipe                           Mendeteksi landmark tangan
 
-### 4.3 Ruang Aksi dan Reward
+  OpenCV                              Mengakses kamera dan menampilkan
+                                      hasil visual
 
-Agen memiliki empat pilihan tindakan:
+  PySerial                            Mengirim perintah melalui port
+                                      serial
 
-| Aksi | Gerakan |
-|---|---|
-| 0 | Maju sekitar 12 cm |
-| 1 | Berputar ke kiri sekitar 25° |
-| 2 | Berputar ke kanan sekitar 25° |
-| 3 | Mundur sekitar 6 cm |
+  Arduino IDE                         Mengunggah firmware ke ESP32
+  -----------------------------------------------------------------------
 
-Reward dirancang untuk mendorong pergerakan maju dan menghindari tabrakan. Nilai yang digunakan meliputi maju +1,5; belok −0,5; mundur −1; kondisi sensor DEKAT −3; dan tabrakan −50 sekaligus mengakhiri episode.
+Library Python yang tercantum pada `requirements.txt` adalah
+`opencv-python`, `mediapipe`, `pyserial`, dan `ultralytics`. Library
+`ultralytics` digunakan oleh program YOLO terpisah dalam repository
+kelompok, bukan sebagai metode utama pada artikel ini.
 
-### 4.4 Proses Pelatihan
+### 4.2 Arsitektur Sistem
 
-Q-learning dijalankan selama 5.000 episode. Parameter pembelajaran yang digunakan adalah:
+Alur kerja sistem dapat dijelaskan sebagai berikut:
 
-| Parameter | Nilai |
-|---|---:|
-| Learning rate (α) | 0,1 |
-| Discount factor (γ) | 0,95 |
-| Epsilon awal | 1,0 |
-| Epsilon akhir | 0,05 |
-| Penurunan epsilon | Linear hingga 70% episode |
-| Jumlah episode | 5.000 |
+1.  Kamera laptop menangkap citra tangan pengguna.
+2.  OpenCV membaca frame kamera dan menyiapkan citra untuk pemrosesan.
+3.  MediaPipe Hand Landmarker mendeteksi landmark tangan.
+4.  Program Python menghitung jumlah jari yang terangkat.
+5.  Jumlah jari dipetakan menjadi perintah gerak.
+6.  Program mengirim karakter perintah melalui serial USB.
+7.  ESP32 membaca karakter dan mengatur pin motor.
+8.  Motor menjalankan gerakan robot sesuai perintah.
 
-Pada tahap pelatihan, agen menggunakan strategi eksplorasi dan eksploitasi. Setiap 250 episode, kebijakan diuji pada arena validasi untuk memilih checkpoint dengan performa terbaik. Tabel Q hasil pelatihan kemudian diekspor ke berkas header C agar dapat diintegrasikan ke firmware.
+**Diagram alur sistem:**
 
-### 4.5 Kendali Gestur Tangan
+``` text
+Pengguna melakukan gestur tangan
+              |
+              v
+       Kamera laptop
+              |
+              v
+       OpenCV membaca frame
+              |
+              v
+  MediaPipe mendeteksi 21 landmark
+              |
+              v
+  Program menghitung jumlah jari
+              |
+              v
+    Pemetaan gestur ke perintah
+              |
+              v
+       Komunikasi serial USB
+              |
+              v
+             ESP32
+              |
+              v
+       Driver dan motor DC
+              |
+              v
+       Gerakan robot mobil
+```
 
-Program kendali gestur menggunakan kamera laptop dan MediaPipe Hand Landmarker. Jumlah jari ditentukan dari posisi landmark. Untuk mengurangi perubahan perintah akibat pembacaan yang tidak stabil, gestur harus terdeteksi konsisten selama enam frame sebelum perintah baru dikirim. Perintah aktif dikirim ulang setiap 0,5 detik.
+### 4.3 Pemetaan Gestur
 
-Pemetaan gestur yang digunakan adalah:
+Program `gesture_control.py` menggunakan pemetaan berikut.
 
-| Jumlah jari | Perintah | Karakter serial |
-|---:|---|---|
-| 1 | Maju | `1` |
-| 2 | Stop | `0` |
-| 3 | Mundur | `4` |
-| 4 | Belok kiri | `2` |
-| 5 | Belok kanan | `3` |
+    Jumlah jari terdeteksi Perintah       Karakter serial
+  ------------------------ ------------- -----------------
+                         1 Maju                 `1`
+                         2 Stop                 `0`
+                         3 Mundur               `4`
+                         4 Belok kiri           `2`
+                         5 Belok kanan          `3`
 
-## 5. Hasil Pengujian
+Pemetaan tersebut disesuaikan dengan protokol serial yang dibaca oleh
+firmware ESP32. Program juga menerapkan kestabilan deteksi dengan
+parameter `--stabil` bernilai awal 6 frame. Artinya, kandidat perintah
+harus terdeteksi secara konsisten selama enam frame sebelum perintah
+baru dikirim. Program mengirim ulang perintah aktif setiap 0,5 detik.
 
-### 5.1 Hasil Pelatihan Q-Learning
+### 4.4 Implementasi Firmware ESP32
 
-Berdasarkan catatan eksperimen, rata-rata tingkat tabrakan selama 500 episode pertama mencapai 99,6%, sedangkan pada 500 episode terakhir turun menjadi 36,2%. Rata-rata total reward berubah dari −124,1 pada kelompok episode awal menjadi +21,9 pada kelompok episode akhir.
+Firmware pada `Robot.ino` mengatur pin motor kiri pada GPIO 22, 23, dan
+enable GPIO 21. Motor kanan menggunakan GPIO 17, 18, dan enable GPIO 16.
+Kecepatan motor diatur melalui PWM dengan duty cycle 215.
 
-Tingkat tabrakan selama pelatihan masih dipengaruhi proses eksplorasi. Oleh karena itu, performa kebijakan lebih tepat dilihat melalui evaluasi terpisah menggunakan kebijakan greedy.
+Firmware menerima karakter serial pada baud rate 115200. Karakter `1`
+menggerakkan robot maju, `2` untuk belok kiri, `3` untuk belok kanan,
+`4` untuk mundur, dan `0` untuk berhenti. Firmware juga memiliki
+perintah `5` untuk berhenti kemudian belok kiri, tetapi perintah
+tersebut tidak termasuk dalam lima pemetaan gestur pada program utama
+yang dibahas.
 
-### 5.2 Evaluasi Kebijakan
+### 4.5 Prosedur Pengujian
 
-Evaluasi dilakukan pada 300 arena acak dengan batas maksimal 500 langkah. Hasil yang dicatat adalah:
+Pengujian sistem dilakukan melalui tahapan berikut:
 
-| Metode | Keberhasilan tanpa tabrakan | Rata-rata langkah bertahan |
-|---|---:|---:|
-| Q-learning (greedy) | 91,0% | 468 |
-| Gerakan acak | 0,0% | 80 |
+1.  Menghubungkan ESP32 dengan laptop menggunakan kabel USB.
+2.  Memastikan nomor port serial sesuai dengan perangkat ESP32.
+3.  Mengunggah firmware `Robot.ino` ke ESP32 melalui Arduino IDE.
+4.  Menutup Serial Monitor agar port dapat digunakan oleh program
+    Python.
+5.  Menjalankan program `gesture_control.py` dengan port serial yang
+    sesuai.
+6.  Mengarahkan tangan ke kamera dan mencoba gestur yang telah
+    ditentukan.
+7.  Mengamati jumlah jari dan label perintah pada layar.
+8.  Mengamati respons robot terhadap perintah yang dikirim.
+9.  Mengakhiri program menggunakan tombol `q`; program akan mengirim
+    perintah STOP sebelum menutup koneksi serial.
 
-Hasil tersebut menunjukkan bahwa kebijakan Q-learning lebih baik dibandingkan pemilihan gerakan secara acak pada lingkungan simulasi yang digunakan.
+## 5. Implementasi dan Hasil
 
-### 5.3 Pengujian Kendali Gestur
+### 5.1 Implementasi Pengenalan Gestur
 
-Pengujian kendali gestur dilakukan menggunakan laptop Windows dan kamera. Program dapat mendeteksi gestur serta menampilkan label perintah. Pada pengujian komunikasi, program tersambung ke ESP32 melalui port COM9 dengan baud rate 115200. Gestur yang diuji menghasilkan perintah maju, stop, mundur, dan belok kiri; pemetaan gestur lima jari juga disediakan untuk perintah belok kanan.
+Program utama dijalankan melalui file `gesture_control.py`. Program
+menginisialisasi kamera, memuat model Hand Landmarker, dan memproses
+frame secara berulang. Ketika tangan terdeteksi, program mengambil
+landmark tangan untuk menghitung jumlah jari yang terbuka. Hasilnya
+ditampilkan pada layar bersama label perintah yang sedang aktif.
 
-Pengujian ini membuktikan pembacaan gestur dan pengiriman karakter serial. Hasil tersebut tidak boleh disamakan dengan pengukuran keberhasilan gerak robot secara fisik di lantai. Dokumentasi gerak fisik perlu dilampirkan secara terpisah apabila pengujian tersebut telah dilakukan.
+Parameter deteksi yang tercantum dalam program adalah
+`min_hand_detection_confidence` sebesar 0,6,
+`min_hand_presence_confidence` sebesar 0,6, dan
+`min_tracking_confidence` sebesar 0,5. Program membatasi jumlah tangan
+yang diproses menjadi satu tangan.
+
+### 5.2 Hasil Demonstrasi
+
+Dokumentasi video demonstrasi berdurasi sekitar 21 detik memperlihatkan
+program kendali gestur berjalan pada laptop. Pada tampilan aplikasi
+terlihat kerangka landmark tangan, informasi jumlah jari, dan label
+perintah. Salah satu bagian video memperlihatkan jumlah tiga jari dengan
+label **MUNDUR**, sesuai pemetaan yang ditetapkan pada program.
+
+Hasil yang dapat dinyatakan berdasarkan dokumentasi tersebut adalah
+bahwa aplikasi dapat menampilkan hasil pengenalan landmark dan
+menerjemahkan gestur yang terlihat menjadi label perintah. Video juga
+memperlihatkan proses program dijalankan melalui laptop. Dokumentasi
+yang tersedia lebih dominan merekam layar laptop, sehingga tidak
+digunakan sebagai dasar untuk menyatakan nilai akurasi gerak atau waktu
+respons robot secara kuantitatif.
+
+### 5.3 Ringkasan Hasil Berdasarkan Implementasi
+
+  -----------------------------------------------------------------------
+  Aspek                               Hasil yang dapat diverifikasi
+  ----------------------------------- -----------------------------------
+  Pembacaan kamera                    Program menggunakan OpenCV untuk
+                                      membaca frame kamera
+
+  Deteksi tangan                      MediaPipe Hand Landmarker digunakan
+                                      untuk menghasilkan landmark
+
+  Penghitungan jari                   Program menghitung jumlah jari
+                                      berdasarkan posisi relatif landmark
+
+  Pemetaan perintah                   Lima pemetaan gestur tersedia dalam
+                                      source code
+
+  Komunikasi                          Perintah dikirim melalui serial USB
+                                      pada 115200 baud
+
+  Pengendalian motor                  Firmware ESP32 memetakan karakter
+                                      serial ke keluaran motor
+
+  Dokumentasi                         Video memperlihatkan tampilan
+                                      deteksi tangan dan label MUNDUR
+                                      pada contoh tiga jari
+  -----------------------------------------------------------------------
+
+Pengujian belum dilengkapi tabel pengukuran berulang, nilai akurasi,
+latensi, jarak kamera, atau tingkat keberhasilan setiap gestur. Data
+tersebut tidak dicantumkan agar laporan tidak menyajikan angka yang
+belum diukur.
 
 ## 6. Pembahasan
 
-Hasil simulasi memperlihatkan bahwa Q-learning dapat mempelajari kebijakan penghindaran rintangan yang lebih baik daripada gerakan acak. Perubahan reward juga berpengaruh terhadap perilaku agen. Pada percobaan awal, reward yang kurang seimbang membuat agen cenderung berputar di tempat karena tindakan tersebut dianggap lebih aman daripada bergerak maju. Penyesuaian reward maju dan penalti belok membantu memperbaiki perilaku tersebut.
+Implementasi ini menunjukkan pembagian tugas yang jelas antara komputer
+dan mikrokontroler. Komputer menjalankan pemrosesan citra dan pengenalan
+landmark tangan, sedangkan ESP32 menjalankan perintah motor. Pendekatan
+tersebut membuat proses pengenalan gestur tidak perlu dijalankan
+langsung pada mikrokontroler.
 
-Walaupun tingkat keberhasilan evaluasi mencapai 91%, pendekatan ini masih memiliki keterbatasan. Representasi kondisi hanya terdiri dari 27 state sehingga informasi lingkungan menjadi sederhana. Rintangan yang berada di antara arah sensor juga berpotensi tidak terdeteksi secara optimal. Selain itu, performa pada simulasi belum otomatis menjamin hasil yang sama ketika diterapkan pada robot fisik.
+Penggunaan 21 landmark membantu program memperoleh informasi posisi
+bagian-bagian tangan. Namun, keputusan jumlah jari pada proyek ini
+dibuat melalui aturan geometris berdasarkan jarak antarlandmark, bukan
+melalui model klasifikasi gestur khusus yang dilatih oleh pengembang.
+Oleh karena itu, istilah yang paling tepat untuk menjelaskan sistem
+adalah pengenalan gestur berbasis landmark tangan dengan logika
+penghitungan jari.
 
-Pada kendali gestur, MediaPipe berperan dalam memperoleh landmark tangan, sedangkan penghitungan jari dan penerjemahan perintah dilakukan melalui logika Python. Penyaringan enam frame membantu menjaga kestabilan perintah. Pengujian serial menunjukkan bahwa instruksi dapat diteruskan ke ESP32, tetapi evaluasi gerak fisik tetap diperlukan untuk menilai keseluruhan sistem.
+Parameter kestabilan enam frame berfungsi mengurangi pergantian perintah
+akibat perubahan deteksi sesaat. Pengiriman ulang perintah setiap 0,5
+detik juga diterapkan pada program Python. Meskipun demikian, sistem
+masih bergantung pada kualitas pencahayaan, posisi tangan, jarak kamera,
+dan keberhasilan kamera menangkap tangan.
 
-## 7. Kendala dan Batasan
+Terdapat pula batasan keselamatan yang perlu diperhatikan. Pada program
+saat ini, jika tangan tidak terdeteksi, perintah aktif sebelumnya tidak
+langsung diganti menjadi STOP. Program mengirimkan perintah STOP ketika
+pengguna menekan tombol `q` dan saat program ditutup secara normal.
+Untuk pengembangan berikutnya, sistem sebaiknya menerapkan timeout atau
+mekanisme berhenti otomatis ketika tangan hilang dari kamera atau
+komunikasi serial terputus.
 
-Beberapa hal yang menjadi perhatian dalam pengembangan proyek adalah:
+## 7. Kendala dan Solusi
 
-1. **Perilaku agen pada pelatihan awal:** agen sempat terlalu sering memilih gerakan berputar. Perbaikan dilakukan melalui penyesuaian nilai reward.
-2. **Representasi state yang sederhana:** tiga sensor dengan tiga kategori jarak menghasilkan 27 state. Informasi ini belum menggambarkan seluruh kondisi lingkungan.
-3. **Perbedaan simulasi dan perangkat nyata:** hasil simulasi perlu diuji kembali pada robot fisik karena kondisi motor, sensor, dan permukaan lantai dapat memengaruhi gerakan.
-4. **Pengujian kendali gestur:** keberhasilan deteksi gestur dan pengiriman serial belum dapat dianggap sebagai bukti kuantitatif keberhasilan navigasi robot di lingkungan nyata.
+  -----------------------------------------------------------------------
+  Potensi kendala                     Penanganan atau pengembangan
+  ----------------------------------- -----------------------------------
+  Port serial sedang digunakan        Tutup Serial Monitor Arduino IDE
+  aplikasi lain                       sebelum menjalankan program Python
 
-## 8. Kesimpulan
+  Nomor COM tidak sesuai              Periksa port ESP32 melalui Device
+                                      Manager atau Arduino IDE
 
-Proyek ini menerapkan AI untuk kendali robot melalui Q-learning dan menyediakan kendali manual berbasis gestur tangan. Pada simulasi, agen Q-learning dengan 27 state dan empat aksi mencapai tingkat keberhasilan 91% tanpa tabrakan dalam pengujian 300 arena, lebih tinggi dibandingkan gerakan acak yang memperoleh 0%. Di sisi lain, MediaPipe Hand Landmarker dapat digunakan untuk mendeteksi landmark tangan dan membantu program Python menerjemahkan jumlah jari menjadi perintah serial untuk ESP32.
+  Kamera tidak terbuka                Periksa indeks kamera dan pastikan
+                                      kamera tidak sedang digunakan
+                                      aplikasi lain
 
-Secara keseluruhan, eksperimen menunjukkan bahwa pembelajaran berbasis reward dapat digunakan untuk membentuk kebijakan penghindaran rintangan dalam simulasi, sementara pengenalan gestur menyediakan cara interaksi langsung dengan robot. Pengembangan berikutnya dapat difokuskan pada pengujian kebijakan RL di perangkat nyata, penambahan sensor, serta pengukuran performa kendali gestur pada robot yang bergerak.
+  Deteksi gestur berubah-ubah         Gunakan parameter kestabilan frame
+                                      dan pencahayaan yang memadai
 
-## 9. Pengembangan Selanjutnya
+  Model Hand Landmarker belum         Program mengunduh file model ketika
+  tersedia                            file belum ditemukan
 
-- Melakukan pengujian Q-table pada robot fisik dan membandingkan hasilnya dengan simulasi.
-- Melengkapi dokumentasi video yang memperlihatkan robot bergerak mengikuti perintah gestur.
-- Menguji kestabilan pembacaan sensor jarak dan respons motor.
-- Mengembangkan representasi state yang lebih rinci atau mencoba algoritma RL yang lebih lanjut.
+  Tangan hilang dari frame saat robot Tambahkan timeout yang mengirim
+  bergerak                            STOP secara otomatis
 
-## 10. Referensi
+  Belum tersedia data performa        Lakukan pengujian berulang dan
+  kuantitatif                         catat akurasi serta waktu respons
+  -----------------------------------------------------------------------
 
-1. R. S. Sutton dan A. G. Barto, *Reinforcement Learning: An Introduction*, edisi ke-2, MIT Press, 2018. [Buku daring](http://incompleteideas.net/book/RLbook2018.pdf).
-2. Google AI Edge, “Hand Landmarker Guide.” [Dokumentasi MediaPipe](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker).
-3. Dokumentasi Espressif Systems, [ESP32 Technical Documentation](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/).
+## 8. Kesimpulan dan Rencana Pengembangan
 
----
+### 8.1 Kesimpulan
 
-**Catatan integritas pengujian:** angka evaluasi simulasi pada laporan mengikuti hasil eksperimen kelompok. Pengujian gestur yang dijelaskan dibatasi pada bukti deteksi gestur dan komunikasi serial yang tersedia. Jangan mengubah status menjadi pengujian gerak robot fisik sebelum ada bukti pengujian tersebut.
+Berdasarkan implementasi program dan dokumentasi demonstrasi, sistem
+kendali robot mobil menggunakan pengenalan gestur tangan berhasil
+dibangun dengan mengintegrasikan MediaPipe, Python, komunikasi serial
+USB, dan ESP32. MediaPipe digunakan untuk mendeteksi landmark tangan,
+sedangkan program Python menghitung jumlah jari dan memetakannya menjadi
+lima perintah, yaitu maju, stop, mundur, belok kiri, dan belok kanan.
+
+Perintah yang dihasilkan dikirimkan ke ESP32 melalui komunikasi serial
+dengan baud rate 115200. Firmware ESP32 kemudian mengatur keluaran motor
+sesuai karakter perintah yang diterima. Dokumentasi video memperlihatkan
+proses deteksi landmark dan contoh pengenalan tiga jari yang
+menghasilkan label MUNDUR.
+
+Dengan demikian, proyek ini memperlihatkan penerapan AI untuk kendali
+robot melalui gestur tangan. Meskipun demikian, evaluasi kuantitatif
+seperti akurasi pengenalan, waktu respons, dan konsistensi gerak masih
+perlu dilakukan agar performa sistem dapat dinilai secara lebih terukur.
+
+### 8.2 Rencana Pengembangan
+
+Pengembangan selanjutnya dapat dilakukan dengan menambahkan mekanisme
+berhenti otomatis ketika tangan tidak terdeteksi atau koneksi serial
+terputus, melakukan pengujian berulang untuk mengukur akurasi setiap
+gestur, mengukur waktu respons dari gestur hingga motor bergerak, serta
+menguji sistem pada variasi pencahayaan dan jarak kamera.
+
+## 9. Struktur Berkas Proyek
+
+Berkas yang berkaitan dengan implementasi kendali gestur meliputi:
+
+  -----------------------------------------------------------------------
+  Berkas                              Keterangan
+  ----------------------------------- -----------------------------------
+  `Robot.ino`                         Firmware ESP32 untuk mengendalikan
+                                      motor
+
+  `gesture_control.py`                Program pengenalan gestur dan
+                                      pengiriman perintah
+
+  `requirements.txt`                  Daftar dependensi Python
+
+  `hand_landmarker.task`              Berkas model Hand Landmarker yang
+                                      digunakan saat runtime
+
+  `keyboard_control.py`               Program kendali manual melalui
+                                      keyboard
+
+  `yolo_robot.py`                     Program deteksi objek terpisah,
+                                      bukan fokus artikel ini
+  -----------------------------------------------------------------------
+
+## 10. Cara Menjalankan Program
+
+### 10.1 Persiapan
+
+Pastikan Python, Arduino IDE, dan driver USB yang sesuai telah tersedia.
+Hubungkan ESP32 ke laptop dan periksa nomor port COM.
+
+Instal dependensi dari folder proyek:
+
+``` bash
+python -m pip install -r requirements.txt
+```
+
+### 10.2 Mengunggah Firmware
+
+1.  Buka `Robot.ino` menggunakan Arduino IDE.
+2.  Pilih board ESP32 yang sesuai, misalnya ESP32 Dev Module jika sesuai
+    dengan perangkat.
+3.  Pilih port COM ESP32.
+4.  Unggah program ke board.
+5.  Setelah proses selesai, tutup Serial Monitor.
+
+### 10.3 Menjalankan Kendali Gestur
+
+Jalankan perintah berikut dan sesuaikan `COM9` dengan port perangkat:
+
+``` bash
+python gesture_control.py --port COM9
+```
+
+Jika ingin menggunakan kamera lain:
+
+``` bash
+python gesture_control.py --port COM9 --kamera 1
+```
+
+Untuk mencoba deteksi kamera tanpa menghubungkan robot:
+
+``` bash
+python gesture_control.py --tanpa-robot
+```
+
+Tekan tombol `q` pada jendela aplikasi untuk mengakhiri program. Program
+akan mengirim karakter STOP sebelum menutup koneksi.
+
+## Referensi
+
+1.  Google AI Edge. (n.d.). *Hand Landmarker guide for Python*. Google
+    for Developers.
+    https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker?tab=Python
+2.  Google AI Edge. (n.d.). *MediaPipe Hand Landmarker*. Google for
+    Developers.
+    https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker
+3.  Espressif Systems. (n.d.). *LED Control (LEDC) --- Arduino-ESP32
+    Documentation*.
+    https://documentation.espressif.com/projects/arduino-esp32/en/latest/libraries/ledc.html
+4.  Bradski, G. (2000). The OpenCV Library. *Dr. Dobb's Journal of
+    Software Tools*.
+5.  Sumber implementasi primer: `gesture_control.py`, `Robot.ino`,
+    `requirements.txt`, dan video demonstrasi proyek.
+
+------------------------------------------------------------------------
+
+**Catatan integritas akademik:** Laporan ini disusun berdasarkan source
+code dan dokumentasi proyek yang tersedia. Bagian hasil tidak
+menambahkan angka akurasi, kecepatan, atau waktu respons yang belum
+diukur. Sebelum pengumpulan, lengkapi dokumentasi identitas jika format
+kampus mewajibkan informasi tambahan dan tambahkan foto atau tangkapan
+layar pengujian yang benar-benar berasal dari demonstrasi.
