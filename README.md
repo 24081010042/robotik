@@ -3,8 +3,8 @@
 Repository ini berisi dokumentasi tugas mata kuliah Robotika.
 
 ## Daftar Tugas
-- [01 - UTS](01-UTS/)
-- [02 - UAS](02-UAS/)
+- [UTS Robotika](UTS_ROBOTIKA/)
+- [UAS Robotika](02-UAS/)
 
 ## Proyek UAS
 Kategori yang dipilih: **AI untuk Kendali**.
