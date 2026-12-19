@@ -26,8 +26,9 @@ Kategori tugas yang dipilih adalah **AI untuk Kendali**.
 - [`keyboard_control.py`](keyboard_control.py) — kendali robot melalui input keyboard.
 - [`yolo_robot.py`](yolo_robot.py) — program deteksi objek YOLO yang terpisah dari fokus laporan kendali gestur.
 - [`requirements.txt`](requirements.txt) — dependensi Python.
+- [`Robot.ino`](Robot.ino) — firmware ESP32 untuk mengendalikan motor berdasarkan perintah serial.
 
-Firmware `Robot.ino` belum dimasukkan karena berkas sumber lengkapnya tidak ditemukan pada lampiran yang tersedia saat penyusunan repository ini.
+
 
 ## Catatan Status Pengujian
 
