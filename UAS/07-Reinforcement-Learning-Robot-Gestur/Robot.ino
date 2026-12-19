@@ -48,49 +48,48 @@ void setup() {
   ledcAttachPin(enable2Pin, pwmChannel);
 #endif
   setSpeed(dutyCycle);
-  Serial.println("Robot siap menerima perintah.");
+  Serial.println("Robot siap. 1=maju 2=kiri 3=kanan 4=mundur 5=stop+kiri 0=stop");
+}
+
+void motor(int a1, int a2, int b1, int b2) {
+  digitalWrite(motor1Pin1, a1);
+  digitalWrite(motor1Pin2, a2);
+  digitalWrite(motor2Pin1, b1);
+  digitalWrite(motor2Pin2, b2);
+  setSpeed(dutyCycle);
 }
 
 void loop() {
-  if (Serial.available() > 0) {
-    myData = Serial.read();
-    switch (myData) {
-      case '1': // MAJU
-        digitalWrite(motor1Pin1, HIGH);
-        digitalWrite(motor1Pin2, LOW);
-        digitalWrite(motor2Pin1, HIGH);
-        digitalWrite(motor2Pin2, LOW);
-        break;
-      case '2': // KIRI
-        digitalWrite(motor1Pin1, LOW);
-        digitalWrite(motor1Pin2, HIGH);
-        digitalWrite(motor2Pin1, HIGH);
-        digitalWrite(motor2Pin2, LOW);
-        break;
-      case '3': // KANAN
-        digitalWrite(motor1Pin1, HIGH);
-        digitalWrite(motor1Pin2, LOW);
-        digitalWrite(motor2Pin1, LOW);
-        digitalWrite(motor2Pin2, HIGH);
-        break;
-      case '4': // MUNDUR
-        digitalWrite(motor1Pin1, LOW);
-        digitalWrite(motor1Pin2, HIGH);
-        digitalWrite(motor2Pin1, LOW);
-        digitalWrite(motor2Pin2, HIGH);
-        break;
-      case '5': // STOP LALU KIRI
-        digitalWrite(motor1Pin1, LOW);
-        digitalWrite(motor1Pin2, LOW);
-        digitalWrite(motor2Pin1, LOW);
-        digitalWrite(motor2Pin2, LOW);
-        break;
-      case '0': // STOP
-        digitalWrite(motor1Pin1, LOW);
-        digitalWrite(motor1Pin2, LOW);
-        digitalWrite(motor2Pin1, LOW);
-        digitalWrite(motor2Pin2, LOW);
-        break;
-    }
+  if (!Serial.available()) return;
+  myData = Serial.read();
+
+  if (myData == '1') {
+    Serial.println("Robot Maju !!!");
+    motor(HIGH, LOW, HIGH, LOW);
+  }
+  else if (myData == '2') {
+    Serial.println("Robot belok Kiri !!!");
+    motor(LOW, HIGH, HIGH, LOW);
+    delay(200);
+  }
+  else if (myData == '3') {
+    Serial.println("Robot Belok Kanan !!!");
+    motor(HIGH, LOW, LOW, HIGH);
+    delay(200);
+  }
+  else if (myData == '4') {
+    Serial.println("Robot Mundur !!!");
+    motor(LOW, HIGH, LOW, HIGH);
+  }
+  else if (myData == '5') {
+    Serial.println("Robot Berhenti lalu belok kiri !!!");
+    motor(LOW, LOW, LOW, LOW);
+    delay(200);
+    motor(LOW, HIGH, HIGH, LOW);
+    delay(200);
+  }
+  else if (myData == '0') {
+    Serial.println("Robot Berhenti !!!");
+    motor(LOW, LOW, LOW, LOW);
   }
 }
