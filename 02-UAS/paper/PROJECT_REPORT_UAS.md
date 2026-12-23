@@ -239,7 +239,7 @@ Untuk mencoba deteksi kamera tanpa menghubungkan robot:
 python gesture_control.py --tanpa-robot
 ```
 
-Tekan tombol `q pada jendela aplikasi untuk mengakhiri program.
+Tekan tombol `q` pada jendela aplikasi untuk mengakhiri program.
 
 ## Referensi
 
