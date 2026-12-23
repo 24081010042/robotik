@@ -45,17 +45,17 @@ Dalam proyek ini, citra dari kamera digunakan untuk memperoleh informasi posisi 
 
 ### 3.2 MediaPipe Hand Landmarker
 
-MediaPipe Hand Landmarker mendeteksi 21 titik landmark pada setiap tangan. Titik-titik ini mewakili posisi bagian tangan, mulai dari pergelangan hingga ujung jari. Program menggunakan posisi landmark untuk memperkirakan apakah jari sedang terbuka atau terlipat.
+MediaPipe Hand Landmarker mendeteksi 21 titik landmark pada setiap tangan. Titik-titik ini mewakili posisi bagian tangan, mulai dari pergelangan hingga ujung jari. Hasil deteksi dapat berupa koordinat landmark pada citra maupun koordinat dunia (world landmarks) [1]. Program menggunakan posisi landmark untuk memperkirakan apakah jari sedang terbuka atau terlipat.
 
-Perlu dibedakan bahwa MediaPipe bertugas mendeteksi landmark. Penghitungan jumlah jari dan pemilihan perintah dilakukan oleh logika Python yang dibuat pada program. Proyek ini tidak melatih model klasifikasi gestur sendiri menggunakan dataset.
+Perlu dibedakan bahwa MediaPipe bertugas mendeteksi landmark. Penghitungan jumlah jari dan pemilihan perintah dilakukan oleh logika Python yang dibuat pada program [4]. Proyek ini tidak melatih model klasifikasi gestur sendiri menggunakan dataset.
 
 ### 3.3 OpenCV dan Python
 
-OpenCV digunakan untuk mengambil frame dari kamera, menyiapkan citra sebelum diproses, serta menampilkan hasil deteksi pada jendela aplikasi. Python mengatur alur program, membaca hasil landmark, menghitung jari, dan menentukan karakter perintah yang akan dikirim.
+OpenCV digunakan untuk mengambil frame dari kamera, menyiapkan citra sebelum diproses, serta menampilkan hasil deteksi pada jendela aplikasi. OpenCV merupakan pustaka computer vision yang digunakan secara luas untuk pengolahan citra dan video [3]. Python mengatur alur program, membaca hasil landmark, menghitung jari, dan menentukan karakter perintah yang akan dikirim.
 
 ### 3.4 ESP32, PWM, dan Motor DC
 
-ESP32 berfungsi sebagai pengendali motor. Firmware mengatur pin arah motor kiri dan kanan serta sinyal PWM pada pin enable driver motor. Pada berkas firmware proyek, PWM diatur dengan frekuensi 30.000 Hz, resolusi 8-bit, dan duty cycle 215.
+ESP32 berfungsi sebagai pengendali motor. Firmware mengatur pin arah motor kiri dan kanan serta sinyal PWM pada pin enable driver motor. PWM pada Arduino-ESP32 dapat dikonfigurasi melalui periferal LEDC, termasuk pengaturan frekuensi dan resolusi [2]. Pada berkas firmware proyek, PWM diatur dengan frekuensi 30.000 Hz, resolusi 8-bit, dan duty cycle 215.
 
 ### 3.5 Komunikasi Serial
 
@@ -243,8 +243,10 @@ Tekan tombol `q` pada jendela aplikasi untuk mengakhiri program.
 
 ## Referensi
 
-1. Google AI Edge. (n.d.). *Hand Landmarker guide for Python*. Google for Developers. https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker?tab=Python
-2. Google AI Edge. (n.d.). *MediaPipe Hand Landmarker*. Google for Developers. https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker
-3. Espressif Systems. (n.d.). *LED Control (LEDC) — Arduino-ESP32 Documentation*. https://documentation.espressif.com/projects/arduino-esp32/en/latest/libraries/ledc.html
-4. Bradski, G. (2000). The OpenCV Library. *Dr. Dobb's Journal of Software Tools*.
-5. Source code proyek: `gesture_control.py`, `Robot.ino`, dan `requirements.txt`.
+[1] Google AI Edge. (n.d.). *Hand Landmarker*. Google for Developers. https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker?tab=Python
+
+[2] Espressif Systems. (n.d.). *LED Control (LEDC) — Arduino-ESP32 Documentation*. https://docs.espressif.com/projects/arduino-esp32/en/latest/api/ledc.html
+
+[3] Bradski, G. (2000). The OpenCV Library. *Dr. Dobb's Journal of Software Tools, 25*(11), 120–125.
+
+[4] Valan Akbar Saputra. (2026). *Implementasi Kendali Gerak Robot Mobil Menggunakan Gestur Tangan dengan MediaPipe dan ESP32* [Source code proyek UAS Robotika]. GitHub. https://github.com/24081010042/robotik/tree/main/02-UAS/sourcecode
